@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "05_ECHOEN_Website_Source.zip"
+      - "05_ECHOEN_Website_Source(1).zip"
       - "ECHOEN_Trailer.mp4"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: hashFiles('05_ECHOEN_Website_Source.zip') != ''
+    if: hashFiles('05_ECHOEN_Website_Source.zip') != '' || hashFiles('05_ECHOEN_Website_Source(1).zip') != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,7 +36,11 @@ jobs:
       - name: Unpack website
         run: |
           mkdir -p site
-          unzip -q 05_ECHOEN_Website_Source.zip -d site
+          if [ -f "05_ECHOEN_Website_Source.zip" ]; then
+            unzip -q "05_ECHOEN_Website_Source.zip" -d site
+          else
+            unzip -q "05_ECHOEN_Website_Source(1).zip" -d site
+          fi
 
       - name: Add trailer if uploaded
         shell: bash
