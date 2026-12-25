@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "website-*.b64"
-      - "trailer.b64"
+      - "05_ECHOEN_Website_Source.zip"
+      - "ECHOEN_Trailer.mp4"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: hashFiles('website-*.b64') != ''
+    if: hashFiles('05_ECHOEN_Website_Source.zip') != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,20 +32,20 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Restore website archive
-        shell: bash
+      - name: Unpack website
         run: |
-          cat website-*.b64 | base64 --decode > website.zip
-          mkdir site
-          unzip -q website.zip -d site
+          mkdir -p site
+          unzip -q 05_ECHOEN_Website_Source.zip -d site
 
-      - name: Restore trailer video
+      - name: Add trailer if uploaded
         shell: bash
         run: |
-          if [ -f trailer.b64 ]; then
+          if [ -f ECHOEN_Trailer.mp4 ]; then
             mkdir -p site/assets/video
-            base64 --decode trailer.b64 > site/assets/video/ECHOEN_Trailer.mp4
+            cp ECHOEN_Trailer.mp4 site/assets/video/ECHOEN_Trailer.mp4
             sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4#assets/video/ECHOEN_Trailer.mp4#g' site/index.html
+          else
+            sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4##g' site/index.html
           fi
 
       - name: Upload Pages artifact
