@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "05_ECHOEN_Website_Source.zip"
-      - "ECHOEN_Trailer.mp4"
+      - "website-*.b64"
+      - "trailer.b64"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: hashFiles('05_ECHOEN_Website_Source.zip') != ''
+    if: hashFiles('website-*.b64') != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,43 +32,21 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Unpack website source
+      - name: Restore website archive
         shell: bash
         run: |
-          mkdir -p site
-          unzip -q 05_ECHOEN_Website_Source.zip -d site
+          cat website-*.b64 | base64 --decode > website.zip
+          mkdir site
+          unzip -q website.zip -d site
 
-      - name: Add trailer video when provided
+      - name: Restore trailer video
         shell: bash
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-
-          html_path = Path("site/index.html")
-          html = html_path.read_text(encoding="utf-8")
-          video = Path("ECHOEN_Trailer.mp4")
-
-          old_src = '../../03_宣传短片/ECHOEN_Trailer.mp4'
-          new_src = 'assets/video/ECHOEN_Trailer.mp4'
-
-          if video.exists():
-              target = Path("site/assets/video/ECHOEN_Trailer.mp4")
-              target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes(video.read_bytes())
-              html = html.replace(old_src, new_src)
-          else:
-              html = html.replace(
-                  f'<source src="{old_src}" type="video/mp4"/>',
-                  ''
-              )
-              html = html.replace(
-                  '本地完整交付包可直接预览 35 秒宣传短片。正式发布网站前，请先将 MP4 上传到视频平台或网盘，取得可直接播放的 MP4 外链，再替换 video/source 的 src；按课程发布指南，网站压缩包不内置 MP4。',
-                  '宣传短片文件尚未上传；其余世界观、场景与角色内容可正常浏览。'
-              )
-
-          html_path.write_text(html, encoding="utf-8")
-          PY
+          if [ -f trailer.b64 ]; then
+            mkdir -p site/assets/video
+            base64 --decode trailer.b64 > site/assets/video/ECHOEN_Trailer.mp4
+            sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4#assets/video/ECHOEN_Trailer.mp4#g' site/index.html
+          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
