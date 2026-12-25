@@ -21,7 +21,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: hashFiles('05_ECHOEN_Website_Source.zip') != '' || hashFiles('05_ECHOEN_Website_Source(1).zip') != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,13 +33,19 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Unpack website
+        shell: bash
         run: |
+          set -e
           mkdir -p site
           if [ -f "05_ECHOEN_Website_Source.zip" ]; then
             unzip -q "05_ECHOEN_Website_Source.zip" -d site
-          else
+          elif [ -f "05_ECHOEN_Website_Source(1).zip" ]; then
             unzip -q "05_ECHOEN_Website_Source(1).zip" -d site
+          else
+            echo "Website source ZIP not found in repository root."
+            exit 1
           fi
+          test -f site/index.html
 
       - name: Add trailer if uploaded
         shell: bash
@@ -49,8 +54,6 @@ jobs:
             mkdir -p site/assets/video
             cp ECHOEN_Trailer.mp4 site/assets/video/ECHOEN_Trailer.mp4
             sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4#assets/video/ECHOEN_Trailer.mp4#g' site/index.html
-          else
-            sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4##g' site/index.html
           fi
 
       - name: Upload Pages artifact
