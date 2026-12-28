@@ -74,6 +74,30 @@ jobs:
           p.write_text(s, encoding='utf-8')
           PY
 
+      - name: Correct Mia weapon
+        shell: bash
+        run: |
+          if [ -x /tmp/echoen-image/bin/python ]; then
+            export PATH="/tmp/echoen-image/bin:$PATH"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root = Path('site')
+          src = root / 'assets/characters/nolan-lantern-tools.png'
+          with Image.open(src) as im:
+              w, h = im.size
+              im.crop((int(w * .53), int(h * .27), int(w * .88), int(h * .96))).save(src.with_name('mia-sickle.png'))
+          p = root / 'index.html'
+          s = p.read_text(encoding='utf-8')
+          old = 'data-label="武器 / 道具" data-src="assets/characters/mia-expressions.png"'
+          assert s.count(old) == 1
+          s = s.replace(old, 'data-label="武器 / 道具" data-src="assets/characters/mia-sickle.png"')
+          assert s.count('藤编药匣与采集工具。') == 1
+          s = s.replace('藤编药匣与采集工具。', '武器为月牙形采集镰刀，银色弧刃饰有叶纹，木柄缠绕草绿色布带并悬挂淡紫花饰；随身携带藤编药匣。')
+          p.write_text(s, encoding='utf-8')
+          PY
+
       - name: Add trailer if uploaded
         shell: bash
         run: |
