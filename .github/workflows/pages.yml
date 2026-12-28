@@ -49,6 +49,31 @@ jobs:
           fi
           test -f site/index.html
 
+      - name: Correct Nolan weapon
+        shell: bash
+        run: |
+          if ! python3 -c 'import PIL' 2>/dev/null; then
+            python3 -m venv /tmp/echoen-image
+            /tmp/echoen-image/bin/pip install Pillow
+            export PATH="/tmp/echoen-image/bin:$PATH"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root = Path('site')
+          src = root / 'assets/characters/nolan-lantern-tools.png'
+          with Image.open(src) as im:
+              w, h = im.size
+              im.crop((0, 0, int(w * 0.49), h)).save(src.with_name('nolan-staff.png'))
+          p = root / 'index.html'
+          s = p.read_text(encoding='utf-8')
+          old = '提灯与随身工具；主要承担照明和道路勘察。'
+          assert old in s
+          s = s.replace(old, '提灯法杖（唯一武器）：弯曲木杖顶端悬挂古铜色提灯，配有橙棕色飘带与黄铜罗盘挂饰，主要用于照明和道路勘察。')
+          s = s.replace('assets/characters/nolan-lantern-tools.png', 'assets/characters/nolan-staff.png')
+          p.write_text(s, encoding='utf-8')
+          PY
+
       - name: Add trailer if uploaded
         shell: bash
         run: |
