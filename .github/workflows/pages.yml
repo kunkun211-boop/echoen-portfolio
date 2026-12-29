@@ -7,6 +7,7 @@ on:
       - "05_ECHOEN_Website_Source.zip"
       - "05_ECHOEN_Website_Source(1).zip"
       - "ECHOEN_Trailer.mp4"
+      - "trailer/part-*"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -101,11 +102,31 @@ jobs:
       - name: Add trailer if uploaded
         shell: bash
         run: |
+          if [ ! -f ECHOEN_Trailer.mp4 ] && [ -f trailer/part-00 ]; then
+            cat trailer/part-?? > ECHOEN_Trailer.mp4
+            echo 'd6ed4fb4fa4b33a8ef6952cc1e7b2f76f5e4426fff89bdca853b5d24f73dee2c  ECHOEN_Trailer.mp4' | sha256sum -c -
+          fi
           if [ -f ECHOEN_Trailer.mp4 ]; then
             mkdir -p site/assets/video
             cp ECHOEN_Trailer.mp4 site/assets/video/ECHOEN_Trailer.mp4
             sed -i 's#../../03_宣传短片/ECHOEN_Trailer.mp4#assets/video/ECHOEN_Trailer.mp4#g' site/index.html
           fi
+
+      - name: Publish trailer details and author email
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          page = Path('site/index.html')
+          html = page.read_text(encoding='utf-8')
+          html = html.replace('用一段短片把你的魔法世界讲给大家听。', '《最后的咏歌》 · 30 秒')
+          html = re.sub(r'<p class="note">本地完整交付包[^<]*</p>', '', html)
+          email = '3312885031@qq.com'
+          marker = 'ECHOEN · THE LOST ECHOES</strong></li>'
+          if 'mailto:' + email not in html:
+              html = html.replace(marker, marker + f'<li>邮箱：<a href="mailto:{email}">{email}</a></li>', 1)
+          page.write_text(html, encoding='utf-8')
+          PY
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
