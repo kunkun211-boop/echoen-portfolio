@@ -8,6 +8,7 @@ on:
       - "05_ECHOEN_Website_Source(1).zip"
       - "ECHOEN_Trailer.mp4"
       - "trailer/part-*"
+      - "interface/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -127,6 +128,11 @@ jobs:
               html = html.replace(marker, marker + f'<li>邮箱：<a href="mailto:{email}">{email}</a></li>', 1)
           page.write_text(html, encoding='utf-8')
           PY
+
+      - name: Add game interface gallery
+        run: |
+          cp -r interface/ui site/assets/
+          python3 interface/update.py site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
